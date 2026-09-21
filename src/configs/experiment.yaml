@@ -1,7 +1,7 @@
 # ── Experiment identity ────────────────────────────────────────────────────────
 name: data_resolution_study
-base_dir: /Users/xl3138/workspaces/framework_DNN_res_error
-dataset: gw_confined_data #gw_unconfined_data | gw_confined_data | sw_data |  karst_data
+base_dir: /Users/xl3138/workspaces/DNNforecastCostEst
+dataset: sw_data #gw_unconfined_data | gw_confined_data | sw_data |  karst_data
 
 # ── Sampling strategy ─────────────────────────────────────────────────────────
 # random | lhs | corners
