@@ -1,13 +1,13 @@
 # ── Experiment identity ────────────────────────────────────────────────────────
 name: data_resolution_study
 base_dir: /Users/xl3138/workspaces/DNNforecastCostEst
-dataset: sw_data #gw_unconfined_data | gw_confined_data | sw_data |  karst_data
+dataset: gw_confined_data # gw_unconfined_data | gw_confined_data | sw_data |  karst_data
 
 # ── Sampling strategy ─────────────────────────────────────────────────────────
 # random | lhs | corners
 # "corners" is recommended to anchor the power-law fit at the extremes.
 sampling_strategy: random
-sampling_budget: 20
+sampling_budget: 7
 
 # ── Model ─────────────────────────────────────────────────────────────────────
 # The model module must be listed here so the registry can import it.

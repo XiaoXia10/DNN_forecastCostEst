@@ -89,7 +89,7 @@ def save_results(config, cells, metric_name, metrics, fit, surface_df=None):
         "horizon":    [c[1] for c in cells],
         metric_name.upper(): metrics,
     })
-    cells_path = os.path.join(out_dir, "fit_cells.csv")
+    cells_path = os.path.join(out_dir, "fit_cells_"+args.metric+".csv")
     cells_df.to_csv(cells_path, index=False)
 
     # ── fit_params.csv — one row per fitted parameter ─────────────────────────
@@ -99,28 +99,31 @@ def save_results(config, cells, metric_name, metrics, fit, surface_df=None):
         "n_samples":    fit["n_samples"],
         "C":            fit["C"],
         "log_C":        fit["log_C"],
-        "alpha":        fit["alpha"],
-        "beta":         fit["beta"],
         "se_log_C":     fit["se_log_C"],
+        "ci_log_C_lo":  fit["ci_log_C"][0],
+        "ci_log_C_hi":  fit["ci_log_C"][1],
+        "alpha":        fit["alpha"],
         "se_alpha":     fit["se_alpha"],
-        "se_beta":      fit["se_beta"],
         "ci_alpha_lo":  fit["ci_alpha"][0],
         "ci_alpha_hi":  fit["ci_alpha"][1],
+        "beta":         fit["beta"],
+        "se_beta":      fit["se_beta"],
         "ci_beta_lo":   fit["ci_beta"][0],
         "ci_beta_hi":   fit["ci_beta"][1],
+        "r2":           fit["r2"],
         "t_stat_alpha": fit["t_stat_alpha"],
         "t_stat_beta":  fit["t_stat_beta"],
         "p_alpha":      fit["p_alpha"],
         "p_beta":       fit["p_beta"],
-        "r2":           fit["r2"],
+
         "confidence":   fit["confidence"],
     }])
-    params_path = os.path.join(out_dir, "fit_params.csv")
+    params_path = os.path.join(out_dir, "fit_params_"+args.metric+".csv")
     params_df.to_csv(params_path, index=False)
 
     print(f"\n  Results saved to: {out_dir}/")
-    print(f"    fit_cells.csv  — input cells and {metric_name.upper()} values")
-    print(f"    fit_params.csv — fitted C, alpha, beta, SE, CI, R²")
+    print(f"    fit_cells_{args.metric}.csv  — input cells and {metric_name.upper()} values")
+    print(f"    fit_params_{args.metric}.csv  — fitted C, alpha, beta, SE, CI, R²")
 
     # ── error_surface.csv — extrapolated predictions across the full grid ─────
     if surface_df is not None:
@@ -206,7 +209,7 @@ if __name__ == "__main__":
                              "(e.g. 4h:3 4h:12 24h:3 24h:12)")
     parser.add_argument("--metric", default="RMSE",
                         help="Error metric to fit on (default: RMSE). "
-                             "Choices: RMSE MAE MSE or user defined")
+                             "Choices: RMSE | MAE | MSE or user defined")
     parser.add_argument("--resolutions", nargs="+", default=None,
                         help="Resolutions to extrapolate the fitted surface over "
                              "(default: resolutions present in --cells)")

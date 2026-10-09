@@ -29,7 +29,7 @@ def fit_power_law(cells, metric_values, confidence=0.95):
         C, alpha, beta              — fitted parameters
         se_log_C, se_alpha,
         se_beta                     — standard errors
-        ci_alpha, ci_beta           — (lower, upper) confidence intervals
+        ci_log_C, ci_alpha, ci_beta — (lower, upper) confidence intervals
         t_stat_alpha, t_stat_beta   — t-statistics  (H₀: param = 0)
         p_alpha, p_beta             — two-sided p-values
         r2                          — R² in log-space
@@ -59,6 +59,7 @@ def fit_power_law(cells, metric_values, confidence=0.95):
         t_crit = float(t_dist.ppf((1 + confidence) / 2, df=df))
 
         # Confidence intervals
+        ci_log_C = (float(log_C - t_crit * se[0]), float(log_C + t_crit * se[0]))
         ci_alpha = (float(alpha - t_crit * se[1]), float(alpha + t_crit * se[1]))
         ci_beta  = (float(beta  - t_crit * se[2]), float(beta  + t_crit * se[2]))
 
@@ -70,6 +71,7 @@ def fit_power_law(cells, metric_values, confidence=0.95):
     else:
         cov = None
         se  = np.full(3, np.nan)
+        ci_log_C = (np.nan, np.nan)
         ci_alpha = (np.nan, np.nan)
         ci_beta  = (np.nan, np.nan)
         t_stat_alpha = t_stat_beta = np.nan
@@ -88,6 +90,7 @@ def fit_power_law(cells, metric_values, confidence=0.95):
         "se_log_C":       float(se[0]),
         "se_alpha":       float(se[1]),
         "se_beta":        float(se[2]),
+        "ci_log_C":       ci_log_C,
         "ci_alpha":       ci_alpha,
         "ci_beta":        ci_beta,
         "t_stat_alpha":   t_stat_alpha,
@@ -135,7 +138,7 @@ def print_fit_summary(fit):
     print(f"  {'─'*51}")
 
     rows = [
-        ("log C",  fit["log_C"],  fit["se_log_C"],  (nan, nan),       nan,                   nan),
+        ("log C",  fit["log_C"],  fit["se_log_C"],  fit["ci_log_C"],  nan,                   nan),
         ("alpha",  fit["alpha"],  fit["se_alpha"],   fit["ci_alpha"],  fit["t_stat_alpha"],   fit["p_alpha"]),
         ("beta",   fit["beta"],   fit["se_beta"],    fit["ci_beta"],   fit["t_stat_beta"],    fit["p_beta"]),
     ]

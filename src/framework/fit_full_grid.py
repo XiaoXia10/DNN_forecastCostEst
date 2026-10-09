@@ -25,7 +25,7 @@ import pandas as pd
 from framework.fit_surface import fit_power_law, print_fit_summary
 
 # ── Edit these to change what gets fit ──────────────────────────────────────
-METRIC   = "RMSE"   # RMSE | MAE | MSE | MAPE | NSE | KGE
+METRIC   = "MAE"   # RMSE | MAE | MSE | MAPE 
 DATASETS = ["gw_confined_data", "gw_unconfined_data", "karst_data", "sw_data"]
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -60,20 +60,22 @@ def fit_params_row(dataset, fit):
         "n_samples":    fit["n_samples"],
         "C":            fit["C"],
         "log_C":        fit["log_C"],
-        "alpha":        fit["alpha"],
-        "beta":         fit["beta"],
         "se_log_C":     fit["se_log_C"],
+        "ci_log_C_lo":  fit["ci_log_C"][0],
+        "ci_log_C_hi":  fit["ci_log_C"][1],
+        "alpha":        fit["alpha"],
         "se_alpha":     fit["se_alpha"],
-        "se_beta":      fit["se_beta"],
         "ci_alpha_lo":  fit["ci_alpha"][0],
         "ci_alpha_hi":  fit["ci_alpha"][1],
+        "beta":         fit["beta"],
+        "se_beta":      fit["se_beta"],
         "ci_beta_lo":   fit["ci_beta"][0],
         "ci_beta_hi":   fit["ci_beta"][1],
+        "r2":           fit["r2"],
         "t_stat_alpha": fit["t_stat_alpha"],
         "t_stat_beta":  fit["t_stat_beta"],
         "p_alpha":      fit["p_alpha"],
         "p_beta":       fit["p_beta"],
-        "r2":           fit["r2"],
         "confidence":   fit["confidence"],
     }
 
