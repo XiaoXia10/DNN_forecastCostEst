@@ -6,7 +6,7 @@ Experiment with full surface grid. All cells are trained here.
 Usage
 -----
 python framework/run_experiment.py \
-    --config configs/experiment_sw.yaml \
+    --config configs/experiment.yaml \
     --resolutions 1h 4h 8h 12h 24h \
     --horizons 3 6 9 12
 
@@ -15,7 +15,7 @@ The framework:
   2. Trains the user's model on each sampled cell
   3. Fits  log(E) = log(C) + α·log(r) + β·log(h)  to the sampled errors
   4. Extrapolates the full error surface with confidence intervals
-  5. Saves results to  base_dir/dataset/results/<name>/
+  5. Saves results to  base_dir/dataset/results/<name>/<sampling_strategy>/
 """
 
 import sys
@@ -38,8 +38,12 @@ from framework.train_one_cell import train_cell, load_config
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
 def _out_dir(config):
+    """base_dir/dataset/results/<name>/<sampling_strategy>/ — nested by
+    strategy so re-running the same experiment with a different
+    sampling_strategy (random | lhs | corners) doesn't overwrite a
+    previous run's fit_summary.json / error_surface.csv."""
     path = os.path.join(config["base_dir"], config["dataset"],
-                        "results", config["name"])
+                        "results", config["name"], config["sampling_strategy"])
     os.makedirs(path, exist_ok=True)
     return path
 
@@ -81,6 +85,7 @@ def run(config_path, resolutions, horizons):
         resolutions, horizons,
         config["sampling_budget"],
         strategy=config["sampling_strategy"],
+        seed=config.get("seed", 42),
     )
     print(f"Cells selected for training ({len(sampled)}):")
     for r, h in sampled:
@@ -94,7 +99,7 @@ def run(config_path, resolutions, horizons):
     for resolution, horizon in sampled:
         print(f"▶ Training  resolution={resolution}  horizon={horizon}")
         try:
-            metrics = train_cell(config, resolution, horizon)
+            metrics = train_cell(config, resolution, horizon, standalone=False)
             all_results.append(metrics)
             print(f"  {metric}: {metrics[metric]:.4f}\n")
         except FileNotFoundError as exc:

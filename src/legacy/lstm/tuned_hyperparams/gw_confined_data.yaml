@@ -1,0 +1,11 @@
+dataset: gw_confined_data
+proxy_resolution: 4h
+proxy_horizon: 6
+n_trials: 50
+best_val_loss: 0.04824292323213409
+best_hyperparams:
+  hidden_dim: 8
+  num_layers: 2
+  dropout_rate: 0.22745472750518525
+  learning_rate: 0.00028593355449776166
+  batch_size: 16

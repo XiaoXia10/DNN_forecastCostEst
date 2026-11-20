@@ -7,11 +7,14 @@ Reads base_dir and dataset from the YAML config, finds each cell's
 metrics.csv, extracts the requested metric, then fits and prints
 the power-law surface.
 
+Random cells: --cells  1h:6 4h:12 8h:6 8h:9 12h:6 12h:12 24h:3 24h:9
+LHS cells:    --cells  1h:9 1h:12 4h:3 4h:9 8h:6 12h:6 12h:9 24h:12
+Corners cells: --cells  1h:3 1h:12 8h:3 8h:6 8h:9 12h:3 24h:3 24h:12
 Run:
     cd src/
     python framework/get_fit_surface.py \
         --config configs/experiment.yaml \
-        --cells  4h:3 4h:12 24h:3 24h:12 \
+        --cells  1h:3 1h:12 8h:3 8h:6 8h:9 12h:3 24h:3 24h:12 \
         --metric RMSE \
         --resolutions 1h 4h 8h 12h 24h \
         --horizons 3 6 9 12 
@@ -55,13 +58,13 @@ def get_metric_values(config, cells, metric_name):
 
     for resolution, horizon in cells:
         ddir         = data_dir_path(config, resolution, horizon)
-        metrics_path = os.path.join(ddir, "metrics.csv")
+        metrics_path = os.path.join(ddir, "metrics_onecell.csv")
 
         if not os.path.exists(metrics_path):
             raise FileNotFoundError(
-                f"No metrics.csv for ({resolution}, h={horizon}) at:\n"
+                f"No metrics_onecell.csv for ({resolution}, h={horizon}) at:\n"
                 f"  {metrics_path}\n"
-                f"  Run train.py for this cell first."
+                f"  Run train_one_cell.py for this cell first."
             )
 
         df = pd.read_csv(metrics_path)
@@ -77,7 +80,12 @@ def get_metric_values(config, cells, metric_name):
 
 
 def save_results(config, cells, metric_name, metrics, fit, surface_df=None):
-    """Write fit_params.json, fit_cells.csv, and error_surface.csv into {base_dir}/{dataset}/results/{name}/."""
+    """Write fit_cells_<metric>.csv, fit_params_<metric>.csv, and
+    fit_error_surface_<metric>.csv into {base_dir}/{dataset}/results/{name}/.
+
+    Filenames are metric-suffixed and fit_-prefixed so they never collide
+    with run_experiment.py's own error_surface.csv in the same folder (that
+    one lives one level deeper, under results/{name}/{sampling_strategy}/)."""
     out_dir = os.path.join(
         config["base_dir"], config["dataset"], "results", config["name"]
     )
@@ -89,7 +97,11 @@ def save_results(config, cells, metric_name, metrics, fit, surface_df=None):
         "horizon":    [c[1] for c in cells],
         metric_name.upper(): metrics,
     })
-    cells_path = os.path.join(out_dir, "fit_cells_"+args.metric+".csv")
+    strategy_dir = os.path.join(out_dir, config["sampling_strategy"])
+    
+    os.makedirs(strategy_dir, exist_ok=True)
+    cells_path = os.path.join(strategy_dir, f"fit_cells_{args.metric}.csv") 
+    # cells_path = os.path.join(out_dir, "fit_cells_"+args.metric+".csv")
     cells_df.to_csv(cells_path, index=False)
 
     # ── fit_params.csv — one row per fitted parameter ─────────────────────────
@@ -118,18 +130,18 @@ def save_results(config, cells, metric_name, metrics, fit, surface_df=None):
 
         "confidence":   fit["confidence"],
     }])
-    params_path = os.path.join(out_dir, "fit_params_"+args.metric+".csv")
+    params_path = os.path.join(strategy_dir, "fit_params_"+args.metric+".csv")
     params_df.to_csv(params_path, index=False)
 
-    print(f"\n  Results saved to: {out_dir}/")
+    print(f"\n  Results saved to: {strategy_dir}/")
     print(f"    fit_cells_{args.metric}.csv  — input cells and {metric_name.upper()} values")
     print(f"    fit_params_{args.metric}.csv  — fitted C, alpha, beta, SE, CI, R²")
 
-    # ── error_surface.csv — extrapolated predictions across the full grid ─────
+    # ── fit_error_surface_<metric>.csv — extrapolated predictions across the full grid ─
     if surface_df is not None:
-        surface_path = os.path.join(out_dir, "error_surface.csv")
+        surface_path = os.path.join(strategy_dir, f"fit_error_surface_{args.metric}.csv")
         surface_df.to_csv(surface_path, index=False)
-        print(f"    error_surface.csv — extrapolated {metric_name.upper()} "
+        print(f"    fit_error_surface_{args.metric}.csv — extrapolated {metric_name.upper()} "
               f"with confidence intervals (alpha/beta/log_C uncertainty)")
 
 
@@ -211,10 +223,10 @@ if __name__ == "__main__":
                         help="Error metric to fit on (default: RMSE). "
                              "Choices: RMSE | MAE | MSE or user defined")
     parser.add_argument("--resolutions", nargs="+", default=None,
-                        help="Resolutions to extrapolate the fitted surface over "
+                        help="Resolutions to extrapolate the fitted surface over (all resolutions)"
                              "(default: resolutions present in --cells)")
     parser.add_argument("--horizons", nargs="+", type=int, default=None,
-                        help="Horizons to extrapolate the fitted surface over "
+                        help="Horizons to extrapolate the fitted surface over (all horizons)"
                              "(default: horizons present in --cells)")
     args = parser.parse_args()
 

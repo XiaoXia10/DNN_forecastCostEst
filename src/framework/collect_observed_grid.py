@@ -41,7 +41,7 @@ def collect_observed_grid(config, resolutions, horizons):
     rows = []
     for resolution, horizon in full_grid(resolutions, horizons):
         ddir         = data_dir_path(config, resolution, horizon)
-        metrics_path = os.path.join(ddir, "metrics.csv")
+        metrics_path = os.path.join(ddir, "metrics_onecell.csv")
 
         row = {"resolution": resolution, "horizon": horizon, "trained": False}
         row.update({m: float("nan") for m in METRIC_COLUMNS})

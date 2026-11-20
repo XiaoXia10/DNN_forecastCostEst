@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Plot predicted mean +/- uncertainty band against measured values for one
-(resolution, horizon) cell, using the mean_prediction.npy / uncertainty.npy
-arrays saved by train.py.
+Plot predicted median +/- a quantile uncertainty band against measured values
+for one (resolution, horizon) cell, using the median_prediction_<strategy>_onecell.npy /
+lower_prediction_<strategy>_onecell.npy / upper_prediction_<strategy>_onecell.npy
+arrays saved by train_one_cell.py.
 
-uncertainty.npy holds the variance of the MC dropout realizations
-(predictions.var(dim=0) in train.py), not a calibrated confidence interval.
-The plotted band uses its square root (standard deviation) as the
-half-width, since variance is in squared units and isn't directly
-comparable to the mean prediction.
+These are quantiles of the MC dropout realizations (torch.quantile / np.quantile
+over the T forward passes), not a mean +/- variance band — hydrology targets
+like discharge or depth-to-water aren't Gaussian, so a symmetric std-based band
+can imply impossible values. The quantile band is asymmetric and taken directly
+from the empirical distribution of the forward passes.
 
 Usage
 -----
@@ -32,42 +33,46 @@ import matplotlib.pyplot as plt
 from framework.train_one_cell import load_config, data_dir_path
 
 
-def _load_outputs(ddir):
-    """Load mean_prediction.npy and uncertainty.npy saved by train.py, plus the
-    matching real values and time index. Returns (time, real, mean, uncertainty),
-    each reshaped to (n*t, f) / (n*t,) in the row-major order written by train.py.
+def _load_outputs(ddir, sampling_strategy):
+    """Load median_prediction_<strategy>.npy / lower_prediction_<strategy>.npy /
+    upper_prediction_<strategy>.npy saved by train_one_cell.py for the given
+    sampling_strategy, plus the matching real values and time index.
+    Returns (time, real, median, lower, upper), each reshaped to (n*t, f) /
+    (n*t,) in the row-major order written by train_one_cell.py.
     """
     outputs_dir = os.path.join(ddir, "outputs")
-    mean_pred   = np.load(os.path.join(outputs_dir, "mean_prediction.npy"))
-    uncertainty = np.load(os.path.join(outputs_dir, "uncertainty.npy"))
+    median_pred = np.load(os.path.join(outputs_dir, f"median_prediction_{sampling_strategy}_onecell.npy"))
+    lower_pred  = np.load(os.path.join(outputs_dir, f"lower_prediction_{sampling_strategy}_onecell.npy"))
+    upper_pred  = np.load(os.path.join(outputs_dir, f"upper_prediction_{sampling_strategy}_onecell.npy"))
     t_test      = np.load(os.path.join(ddir, "test_time.npy"))
-    real_df     = pd.read_csv(os.path.join(ddir, "test_realy.csv"), index_col=0)
+    real_df     = pd.read_csv(os.path.join(ddir, "test_realy_onecell.csv"), index_col=0)
 
-    n_features = mean_pred.shape[-1]
-    mean_flat        = mean_pred.reshape(-1, n_features)
-    uncertainty_flat = uncertainty.reshape(-1, n_features)
-    time_flat        = pd.to_datetime(t_test.flatten())
+    n_features  = median_pred.shape[-1]
+    median_flat = median_pred.reshape(-1, n_features)
+    lower_flat  = lower_pred.reshape(-1, n_features)
+    upper_flat  = upper_pred.reshape(-1, n_features)
+    time_flat   = pd.to_datetime(t_test.flatten())
 
-    return time_flat, real_df.to_numpy(), mean_flat, uncertainty_flat
+    return time_flat, real_df.to_numpy(), median_flat, lower_flat, upper_flat
 
 
-def plot_uncertainty(ddir, resolution, horizon):
-    """Plot measured vs. predicted with an MC dropout uncertainty band for
-    each output feature, saving one PNG per feature into ddir/outputs/.
+def plot_uncertainty(ddir, resolution, horizon, sampling_strategy):
+    """Plot measured vs. predicted with an MC dropout quantile uncertainty
+    band for each output feature, saving one PNG per feature into
+    ddir/outputs/.
     """
-    time, real, mean, uncertainty = _load_outputs(ddir)
+    time, real, median, lower, upper = _load_outputs(ddir, sampling_strategy)
 
-    n_features = mean.shape[1]
+    n_features = median.shape[1]
     for f in range(n_features):
         suffix = "" if n_features == 1 else f"_f{f}"
 
         fig = plt.figure(figsize=(20, 10))
         plt.plot(time, real[:, f], label="Measured", linewidth=3)
-        plt.plot(time, mean[:, f], label="Predicted", linewidth=3)
-        std = np.sqrt(np.clip(uncertainty[:, f], 0, None))
+        plt.plot(time, median[:, f], label="Predicted (median)", linewidth=3)
         plt.fill_between(
-            time, mean[:, f] - std, mean[:, f] + std,
-            color="green", alpha=0.5, label="Uncertainty (±1 std, MC dropout)",
+            time, lower[:, f], upper[:, f],
+            color="green", alpha=0.5, label="Uncertainty band (MC dropout quantiles)",
         )
 
         plt.title(f"{resolution} | horizon={horizon} | MC Dropout Uncertainty", fontsize=35)
@@ -93,5 +98,5 @@ if __name__ == "__main__":
     cfg  = load_config(args.config)
     ddir = data_dir_path(cfg, args.resolution, args.horizon)
 
-    plot_uncertainty(ddir, args.resolution, args.horizon)
+    plot_uncertainty(ddir, args.resolution, args.horizon, cfg["sampling_strategy"])
     print(f"Saved forecast plot to {os.path.join(ddir, 'outputs')}")

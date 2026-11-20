@@ -1,13 +1,15 @@
 # ── Experiment identity ────────────────────────────────────────────────────────
 name: data_resolution_study
 base_dir: /Users/xl3138/workspaces/DNNforecastCostEst
-dataset: gw_confined_data # gw_unconfined_data | gw_confined_data | sw_data |  karst_data
+dataset: karst_data # gw_confined_data | gw_unconfined_data | sw_data |  karst_data
 
 # ── Sampling strategy ─────────────────────────────────────────────────────────
 # random | lhs | corners
 # "corners" is recommended to anchor the power-law fit at the extremes.
-sampling_strategy: random
-sampling_budget: 7
+sampling_strategy: corners
+sampling_budget: 8
+seed: 42 # fixed seed so every dataset samples the same cells for a given
+         # strategy/budget/resolutions/horizons combination
 
 # ── Model ─────────────────────────────────────────────────────────────────────
 # The model module must be listed here so the registry can import it.
@@ -16,21 +18,21 @@ model_modules:
   - models.lstm
 
 # Architecture hyperparameters (passed to build_model via standard interface)
-input_dim: 1
-output_dim: 1
-hidden_dim: 8
-num_layers: 5
-dropout_rate: 0.4
+input_dim: 1 # 1 for all datasets (only one time series)
+output_dim: 1 # 1 for all datasets (only one time series)
+hidden_dim: 8 # karst = 16, sw = 32, gw_unconfined = 8, gw_confined = 8
+num_layers: 2 # karst = 2, sw = 1, gw_unconfined = 3, gw_confined = 2
+dropout_rate: 0.2 # karst = 0.5, sw =0.3, gw_unconfined = 0.2, gw_confined = 0.2
 
 
 # ── Training ──────────────────────────────────────────────────────────────────
-epochs: 300
-learning_rate: 0.0001
-batch_size: 16  
-patience: 15
+epochs: 300 # Leave this number to be high
+learning_rate: 0.0003 # karst = 0.004, sw = 0.004, gw_unconfined = 0.003, gw_confined = 0.0003
+batch_size: 16  # karst = 8 sw = 32, gw_unconfined = 32, gw_confined = 16
+patience: 15 # keep patience to be 15 - 20 
 
 # ── MC Dropout inference ───────────────────────────────────────────────────────
-num_real: 150
+num_real: 200
 mc_dropout_rate: 0.3
 
 # ── Surface fitting for run_experiment.py ────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-# Cost Efficient Estimation of Deep Learning Forecast Error Surfaces from Sparse Resolution-Horizon Sampling: A Model Agnostic Framework
+# Cost Efficient Estimation of Deep Learning Forecast Performance from Sparse Resolution–Horizon Sampling: A Model-Agnostic Framework
 
 **Authors: Xiao Xia Liang, Dany Lauzon, Reed Maxwell**
 
@@ -6,17 +6,21 @@
 
 This model-agnostic framework recovers a user's forecasting DNN model's performance. In other words, it recovers the metric surface error from data resolution used to train the DNN and the DNN model's forecast horizon error. This framework can use a minimal number of training runs of data resolution and forecast horizon to create a sparse sampled error surface via the log-log Power law fit. The log-log Power law method is used to fit the sparse sampled points and extrapolation of this Power law surface can be carried out to obtain quick estimates of model performance without needing to re-train the DNN model. 
 
-Characterizing how metric error scales normally requires a full grid sweep, with a model trained and evaluated at every combination of data resolution and forecast horizon. This framework replaces that sweep with a sparse-sampling and extrapolation procedure by fitting a low-parameter scaling model to the metric errors from a small subset of trained cells (each cell is a DNN model trained with one data resolution and forecast horizon), predicts the error at the remaining resolution–horizon combinations, and reports calibrated uncertainty on those estimates. As an added feature, the framework also reports the forecasting model's own predictive uncertainty via Monte Carlo Bayesian dropout at inference. Together this gives users a quick tool to assess whether their data resolution and model are adequate, with model forecast uncertainty included.
+Characterizing how metric error scales normally requires a full grid sweep, with a model trained and evaluated at every combination of data resolution and forecast horizon. This framework replaces that sweep with a sparse-sampling and extrapolation procedure by fitting a low-parameter scaling model to the metric errors from a small subset of trained cells (each cell is a DNN model trained with one data resolution and forecast horizon), predicts the error at the remaining resolution–horizon combinations, and reports calibrated uncertainty on those estimates. As an added feature, the framework also reports the forecasting model's own predictive uncertainty via Monte Carlo (MC) dropout at inference. That uncertainty is expressed as empirical quantiles of the dropout realizations — a median point forecast plus a confidence-level band — rather than a mean ± variance band, since hydrologic targets such as discharge or depth-to-water are often non-Gaussian and, for discharge-type variables, physically bounded at zero. Together this gives users a quick tool to assess whether their data resolution and model are adequate, with model forecast uncertainty included.
 
 1. Samples a sparse subset of the (resolution × horizon) grid (`random`,
    `lhs`, or `corners` strategies).
 2. Trains a user-registered model on each sampled cell and runs MC
-   dropout inference to get a predictive mean and uncertainty.
+   dropout inference to get a median prediction and a quantile-based
+   uncertainty band.
 3. Fits a power-law scaling surface `log(E) = log(C) + α·log(r) + β·log(h)`
    to the sampled errors via OLS in log-space.
 4. Extrapolates the fitted surface to the full grid, with confidence
    intervals computed via the delta method.
-5. Framework Feature: Monte Carlo Bayesian dropout Uncertainty per model forecast
+5. Framework Feature: Monte Carlo dropout quantile uncertainty per model
+   forecast — a median prediction plus a confidence-level band (set via
+   `confidence` in the config, default 0.95) taken directly from the
+   dropout realizations' empirical distribution.
 
 The framework is model-agnostic: any PyTorch `nn.Module` or TensorFlow/Keras
 model can be plugged in through a registry, without touching the sampling,
@@ -35,7 +39,7 @@ src/
 │   ├── run_experiment.py        # orchestrates steps 1-4 end to end
 │   ├── get_fit_surface.py       # fits + extrapolates from already-trained cells
 │   ├── collect_observed_grid.py # pulls observed metrics for every trained cell in a grid
-│   └── plot_uncertainty.py      # plots predicted mean +/- MC dropout uncertainty
+│   └── plot_uncertainty.py      # plots predicted median +/- MC dropout quantile uncertainty band
 ├── configs/                # example experiment configs
 ├── models/                 # user-registered model definitions (e.g. lstm.py)
 └── legacy/                 # earlier single-model scripts, kept for reference
@@ -62,10 +66,6 @@ dataset: sw_data  # gw_unconfined_data | gw_confined_data | sw_data | karst_data
 
 `dataset` selects which data subfolder under `base_dir` to use — swap it to
 point the same config at a different dataset without duplicating the file.
-
-```yaml
-# configs/test_experiment_sw.yaml -> This is the test script
-```
 
 ### 2. Register a model
 

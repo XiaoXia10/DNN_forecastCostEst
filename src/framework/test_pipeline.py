@@ -320,12 +320,13 @@ def test_output_files():
     weight_ext = ".pth" if get_backend(model_name) == "pytorch" else ".h5"
 
     expected = [
-        f"best_{model_name}{weight_ext}",
-        "test_predy.csv",
-        "test_realy.csv",
-        "test_uncert.csv",
-        "metrics.csv",
-        f"loss_{model_name}.png",
+        f"best_{model_name}_onecell{weight_ext}",
+        "test_predy_onecell.csv",
+        "test_realy_onecell.csv",
+        "test_uncert_lower_onecell.csv",
+        "test_uncert_upper_onecell.csv",
+        "metrics_onecell.csv",
+        f"loss_{model_name}_onecell.png",
     ]
     missing = [f for f in expected if not os.path.exists(os.path.join(ddir, f))]
     assert not missing, f"Missing output files: {missing}"
@@ -343,7 +344,7 @@ def test_model_save_load():
     from framework.model_registry import build_model
 
     ddir      = data_dir_path(TEST_CONFIG, "4h", 3)
-    save_path = os.path.join(ddir, f"best_{TEST_CONFIG['model']}.pth")
+    save_path = os.path.join(ddir, f"best_{TEST_CONFIG['model']}_onecell.pth")
 
     assert os.path.exists(save_path), f"No saved weights at {save_path} — run Test 3 first"
 
@@ -479,12 +480,13 @@ def test_tf_output_files():
     model_name = TEST_CONFIG_TF["model"]
 
     expected = [
-        f"best_{model_name}.h5",
-        "test_predy.csv",
-        "test_realy.csv",
-        "test_uncert.csv",
-        "metrics.csv",
-        f"loss_{model_name}.png",
+        f"best_{model_name}_onecell.h5",
+        "test_predy_onecell.csv",
+        "test_realy_onecell.csv",
+        "test_uncert_lower_onecell.csv",
+        "test_uncert_upper_onecell.csv",
+        "metrics_onecell.csv",
+        f"loss_{model_name}_onecell.png",
     ]
     missing = [f for f in expected if not os.path.exists(os.path.join(ddir, f))]
     assert not missing, f"Missing output files: {missing}"
@@ -501,7 +503,7 @@ def test_tf_model_reload():
     from framework.train import data_dir_path
 
     ddir      = data_dir_path(TEST_CONFIG_TF, "4h", 3)
-    save_path = os.path.join(ddir, f"best_{TEST_CONFIG_TF['model']}.h5")
+    save_path = os.path.join(ddir, f"best_{TEST_CONFIG_TF['model']}_onecell.h5")
 
     assert os.path.exists(save_path), \
         f"No saved weights at {save_path} — run TF-2 first"

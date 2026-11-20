@@ -1,0 +1,11 @@
+dataset: karst_data
+proxy_resolution: 4h
+proxy_horizon: 6
+n_trials: 50
+best_val_loss: 0.2504404988647862
+best_hyperparams:
+  hidden_dim: 16
+  num_layers: 2
+  dropout_rate: 0.19334684377872519
+  learning_rate: 0.004152696519606944
+  batch_size: 8

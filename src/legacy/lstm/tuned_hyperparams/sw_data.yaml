@@ -1,0 +1,11 @@
+dataset: sw_data
+proxy_resolution: 4h
+proxy_horizon: 6
+n_trials: 50
+best_val_loss: 0.044777271036185666
+best_hyperparams:
+  hidden_dim: 32
+  num_layers: 1
+  dropout_rate: 0.2893752733729725
+  learning_rate: 0.0041698548747462205
+  batch_size: 32
